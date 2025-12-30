@@ -31,7 +31,6 @@ Fast path (chat UI response) + Background path (queue + worker)
 
 So the website stays responsive while deeper work is handled safely in the background.
 
-------------------------------------------------------------
 
 ## What the project does
 
@@ -48,7 +47,6 @@ Think of this system like a small pipeline:
 
 This is a real-world cloud workflow used in many production apps.
 
-------------------------------------------------------------
 
 ## System overview (architecture)
 
@@ -60,7 +58,6 @@ Key idea:
 - SQS prevents the system from breaking when traffic grows
 - DynamoDB stores history/results so the system is traceable
 
-------------------------------------------------------------
 
 ## Features
 
@@ -84,7 +81,6 @@ Key idea:
 - sends an email when stats are processed
 - proves async processing is complete
 
-------------------------------------------------------------
 
 ## Example usage (what you can type)
 
@@ -98,7 +94,6 @@ What happens:
 - Greeting / ThankYou → instant reply
 - DriverStats → request is queued → saved in DB → email notification sent
 
-------------------------------------------------------------
 
 ## Data stored (DynamoDB)
 
@@ -116,7 +111,6 @@ Each row stores:
 
 This makes the project easy to demo and easy to grade.
 
-------------------------------------------------------------
 
 ## How to deploy (high-level)
 
@@ -148,7 +142,6 @@ This makes the project easy to demo and easy to grade.
   TABLE_NAME, SNS_TOPIC_ARN, QUEUE_URL
 - verify results appear in DynamoDB and email is received
 
-------------------------------------------------------------
 
 ## Environment variables
 
@@ -163,7 +156,6 @@ LF2:
 Security note:
 Do not hard-code secrets in code. Use environment variables.
 
-------------------------------------------------------------
 
 ## Limitations
 
@@ -173,7 +165,6 @@ Do not hard-code secrets in code. Use environment variables.
 
 These are expected for this phase and align with the course deliverables.
 
-------------------------------------------------------------
 
 ## Future Improvements
 
@@ -193,7 +184,6 @@ These are expected for this phase and align with the course deliverables.
 - use Amazon Bedrock only when Lex fails
 - keep cost low with small output responses
 
-------------------------------------------------------------
 
 ## why This Project Matters
 
