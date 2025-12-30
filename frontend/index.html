@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="This is a starter project for a chatbot concierge application built on AWS.">
+    <meta name="author" content="Andrei Papancea">
+    <title>Chatbot Concierge</title>
+
+    <!-- Bootstrap + starter CSS -->
+    <link href="./assets/css/bootstrap.min.css" rel="stylesheet">
+    <link href="./assets/css/ie10-viewport-bug-workaround.css" rel="stylesheet">
+    <link href="./assets/css/cover.css" rel="stylesheet">
+    <link href="./assets/css/main.css" rel="stylesheet">
+    <link href="./assets/css/chat.css" rel="stylesheet">
+
+    <style>
+      .messages { padding: 20px; height: 60vh; overflow: hidden; }
+      .messages-content{
+        height:100%; overflow-y:auto;
+        padding-right:15px; scrollbar-gutter: stable both-edges;
+      }
+      .messages::-webkit-scrollbar{ width:0 !important; }
+      .messages{ -ms-overflow-style:none; scrollbar-width:none; }
+
+      /* Rows: control avatar/bubble placement */
+      .msg-row{ display:flex; align-items:flex-end; gap:8px; margin:10px 0; }
+      .msg-row.me{ justify-content:flex-end; }     /* push row to the right */
+      .msg-row .message{ margin:0; max-width:70%; }/* kill default margins inside row */
+
+
+      /* Existing bubble styles still apply via .message / .message-personal */
+      .message.message-personal{ margin-left:auto; } /* keep theme happy, but row handles layout */
+
+      /* Avatars */
+      .avatar{
+        display:inline-flex; align-items:center; justify-content:center;
+        width:28px; height:28px; border-radius:50%; background:#eaeaea; flex:0 0 28px;
+      }
+
+      /* Animated red record dot for bot camera */
+      @keyframes pulse{0%{transform:scale(1);opacity:.9}50%{transform:scale(1.35);opacity:.5}100%{transform:scale(1);opacity:.9}}
+      .avatar .rec{ transform-origin:center; animation:pulse 1.2s infinite; }
+
+      /* Composer */
+      .message-box{ padding:12px; }
+      .message-input{ resize:none; overflow:hidden; height:42px; line-height:22px; }
+    </style>
+  </head>
+
+  <body>
+    <div class="site-wrapper white">
+      <div class="site-wrapper-inner">
+        <div class="cover-container">
+          <div class="masthead clearfix">
+            <div class="inner">
+              <h3 class="masthead-brand">Chatbot Concierge</h3>
+            </div>
+          </div>
+
+          <div class="inner">
+            <div class="chat">
+              <div class="messages">
+                <div class="messages-content" id="messages"></div>
+              </div>
+              <div class="message-box">
+                <textarea id="msg" class="message-input" placeholder="Type message..."></textarea>
+                <button id="sendBtn" class="btn btn-primary" style="margin-top:8px;">Send</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- jQuery + Bootstrap -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.12.4/jquery.min.js"></script>
+    <script src="./assets/js/bootstrap.min.js"></script>
+    <script src="./assets/js/ie10-viewport-bug-workaround.js"></script>
+
+    <script>
+      // Your API Gateway Invoke URL
+      const API_URL = 'https://iuirtk9bd8.execute-api.us-east-1.amazonaws.com/dev/chatbot';
+
+      // Bot “video camera” avatar (with pulsing red dot)
+      function videoIconSVG(){
+        return `
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="2.5" y="6" width="12" height="12" rx="2.5" ry="2.5" stroke="#444" fill="#fff"/>
+            <polygon points="16,9 22,6 22,18 16,15" fill="#444"/>
+            <circle class="rec" cx="6.5" cy="9" r="1.6" fill="#e53935"/>
+          </svg>`;
+      }
+      // Human avatar (right side)
+      function humanIconSVG(){
+        return `
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.2" fill="#4a6cf7"/>
+            <path d="M5.5 18c.9-3 3.4-4.6 6.5-4.6S17.6 15 18.5 18" fill="#4a6cf7"/>
+          </svg>`;
+      }
+
+      // Render one row
+      function addMsg(text, who){
+        const wrap = document.getElementById('messages');
+
+        const row = document.createElement('div');
+        row.className = 'msg-row ' + (who === 'me' ? 'me' : 'bot');
+
+        const bubble = document.createElement('div');
+        bubble.className = 'message' + (who === 'me' ? ' message-personal' : '');
+        bubble.textContent = text;
+
+        const fig = document.createElement('figure');
+        fig.className = 'avatar';
+        fig.innerHTML = (who === 'me') ? humanIconSVG() : videoIconSVG();
+
+        if (who === 'me'){
+          // [bubble][avatar] on the right
+          row.appendChild(bubble);
+          row.appendChild(fig);
+        } else {
+          // [avatar][bubble] on the left
+          row.appendChild(fig);
+          row.appendChild(bubble);
+        }
+
+        wrap.appendChild(row);
+        wrap.scrollTop = wrap.scrollHeight;
+      }
+
+      async function sendMessage(){
+        const input = document.getElementById('msg');
+        const text  = input.value.trim();
+        if (!text) return;
+
+        addMsg(text, 'me');
+        input.value = '';
+        autoGrow(input);
+
+        try{
+          const res  = await fetch(API_URL, {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ message: text })
+          });
+          const data = await res.json();
+          addMsg(data.response || JSON.stringify(data), 'bot');
+        }catch(e){
+          console.error(e);
+          addMsg('Oops—could not reach the API. Check CORS and the Invoke URL.', 'bot');
+        }
+      }
+
+      // Auto-grow textarea
+      const ta = document.getElementById('msg');
+      const MAX_H = 22 * 6 + 10;
+      function autoGrow(el){
+        el.style.height = 'auto';
+        const h = Math.min(el.scrollHeight, MAX_H);
+        el.style.height = h + 'px';
+        el.style.overflowY = (el.scrollHeight > MAX_H) ? 'auto' : 'hidden';
+      }
+      ta.addEventListener('input', () => autoGrow(ta));
+      ta.addEventListener('change', () => autoGrow(ta));
+      document.addEventListener('DOMContentLoaded', () => {
+        autoGrow(ta);
+        addMsg("Hi there, I'm your personal Concierge. How can I help?", 'bot');
+      });
+
+      document.getElementById('sendBtn').addEventListener('click', sendMessage);
+      ta.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+      });
+    </script>
+  </body>
+</html>

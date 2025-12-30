@@ -1,0 +1,3 @@
+# backend/requirements.txt
+# AWS Lambda Python 3.9 already includes boto3 in the runtime.
+# No extra Python packages are required for deployment.

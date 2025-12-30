@@ -1,0 +1,28 @@
+# ===== Mac system files =====
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# ===== Git files =====
+.gitattributes
+
+# ===== Node / frontend (safe to ignore) =====
+node_modules/
+npm-debug.log*
+
+# ===== Python =====
+__pycache__/
+*.pyc
+*.pyo
+
+# ===== Environment files =====
+.env
+.env.*
+
+# ===== IDE / editor =====
+.vscode/
+.idea/
+
+# ===== AWS artifacts =====
+*.zip
+
